@@ -36,3 +36,51 @@ htmlcov/
 .DS_Store
 Thumbs.db
 desktop.ini
+
+# InsightAI licensing security
+*.pem
+*.key
+*.p12
+*.pfx
+
+# Private licence administration files
+licence_admin/
+private_keys/
+signing_keys/
+
+# Allow the application public verification key
+!licensing/public_key.pem
+
+# InsightAI licence administration and testing files
+/InsightAI_Licence_Admin/
+/issued_licences/
+
+# Temporary licensing test scripts
+/test_timestamp_validation.py
+/test_expired_support_ui.py
+
+# ==========================================
+# InsightAI - Backup and temporary files
+# ==========================================
+
+InsightAI_Installer_backup.iss
+README_backup.md
+ui/components/ai_chat_panel_old.py
+
+# ==========================================
+# InsightAI - Preliminary and draft documents
+# ==========================================
+
+InsightAI_Database_Installer_Audit_v1.0_PRELIMINARY.md
+PRIVACY_POLICY_InsightAI_v1.2_PRELIMINARY.md
+LICENSES/README_InsightAI_Offline_Proprietary_DRAFT.md
+
+# ==========================================
+# InsightAI - Generated release archives
+# ==========================================
+
+InsightAI_Commercial_Launch_Documentation_Pack_v1.0.1.zip
+InsightAI_Offline_v1.0.1_Commercial_Release_Candidate.zip
+
+# Split release archive and its components
+/New folder/

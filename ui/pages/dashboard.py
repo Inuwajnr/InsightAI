@@ -1,12 +1,8 @@
 import customtkinter as ctk
-
+from core.accent_manager import AccentManager
 from ui.components.kpi_card import KPICard
 from ui.components.chart_controls import ChartControls
 from ui.components.chart_view import ChartView
-from ui.components.data_grid import DataGrid
-from ui.components.status_bar import StatusBar
-from ui.components.profile_panel import ProfilePanel
-from ui.components.quality_panel import QualityPanel
 from ui.components.smart_kpi_panel import SmartKPIPanel
 
 
@@ -16,6 +12,10 @@ class Dashboard(ctk.CTkFrame):
 
         super().__init__(master)
 
+        # ==========================================================
+        # DASHBOARD ROOT
+        # ==========================================================
+
         self.pack(
             side="right",
             fill="both",
@@ -24,9 +24,9 @@ class Dashboard(ctk.CTkFrame):
             pady=10
         )
 
-        # ====================================
-        # Header
-        # ====================================
+        # ==========================================================
+        # HEADER
+        # ==========================================================
 
         header_frame = ctk.CTkFrame(
             self,
@@ -35,7 +35,7 @@ class Dashboard(ctk.CTkFrame):
 
         header_frame.pack(
             fill="x",
-            pady=(5, 10)
+            pady=(5, 8)
         )
 
         title = ctk.CTkLabel(
@@ -60,9 +60,9 @@ class Dashboard(ctk.CTkFrame):
             padx=15
         )
 
-        # ====================================
-        # KPI Cards
-        # ====================================
+        # ==========================================================
+        # KPI CARDS
+        # ==========================================================
 
         self.kpi_frame = ctk.CTkFrame(
             self,
@@ -72,14 +72,16 @@ class Dashboard(ctk.CTkFrame):
         self.kpi_frame.pack(
             fill="x",
             padx=10,
-            pady=10
+            pady=(0, 10)
         )
 
         self.rows_card = KPICard(
             self.kpi_frame,
             title="Rows",
             icon="📄",
-            accent="#3B82F6"
+            accent=AccentManager.get_colour(
+                self.master.settings_manager.get("accent_colour", "Blue")
+            )
         )
 
         self.rows_card.pack(
@@ -92,7 +94,9 @@ class Dashboard(ctk.CTkFrame):
             self.kpi_frame,
             title="Columns",
             icon="📋",
-            accent="#8B5CF6"
+            accent=AccentManager.get_colour(
+                self.master.settings_manager.get("accent_colour", "Blue")
+            )
         )
 
         self.columns_card.pack(
@@ -105,7 +109,9 @@ class Dashboard(ctk.CTkFrame):
             self.kpi_frame,
             title="Missing",
             icon="⚠️",
-            accent="#F30606"
+            accent=AccentManager.get_colour(
+                self.master.settings_manager.get("accent_colour", "Blue")
+            )
         )
 
         self.missing_card.pack(
@@ -118,7 +124,9 @@ class Dashboard(ctk.CTkFrame):
             self.kpi_frame,
             title="Memory",
             icon="💾",
-            accent="#10B981"
+            accent=AccentManager.get_colour(
+                self.master.settings_manager.get("accent_colour", "Blue")
+            )
         )
 
         self.memory_card.pack(
@@ -127,79 +135,103 @@ class Dashboard(ctk.CTkFrame):
             pady=10
         )
 
-        # ====================================
-        # Smart KPI Panel
-        # ====================================
+        # ==========================================================
+        # SMART KPI ENGINE
+        # ==========================================================
+        #
+        # Keep the object available so existing app.py code that
+        # references dashboard.smart_kpi_panel continues to work.
+        #
+        # We intentionally do NOT pack it into the dashboard because
+        # its visual KPI cards include metrics such as Average Age,
+        # which we do not want in the main KPI area.
+        # ==========================================================
 
         self.smart_kpi_panel = SmartKPIPanel(
             self
         )
 
-        self.smart_kpi_panel.pack(
-            fill="x",
-            padx=10,
-            pady=(0, 10)
-        )
+        # ==========================================================
+        # MAIN ANALYTICS WORKSPACE
+        # ==========================================================
 
-        # ====================================
-        # Chart Controls
-        # ====================================
-
-        self.chart_controls = ChartControls(self)
-
-
-        # ====================================
-        # Visualization Area
-        # ====================================
-
-        visual_frame = ctk.CTkFrame(
+        workspace = ctk.CTkFrame(
             self,
             fg_color="transparent"
         )
 
-        visual_frame.pack(
+        workspace.pack(
             fill="both",
             expand=True,
             padx=10,
-            pady=(0, 10)
+            pady=(0, 8)
         )
 
-        visual_frame.grid_columnconfigure(
+        # Left = large chart
+        # Right = controls + profile + quality
+
+        workspace.grid_columnconfigure(
             0,
-            weight=7
+            weight=7,
+            uniform="workspace"
         )
 
-        visual_frame.grid_columnconfigure(
+        workspace.grid_columnconfigure(
             1,
-            weight=3
+            weight=3,
+            uniform="workspace"
         )
 
-        visual_frame.grid_rowconfigure(
+        workspace.grid_rowconfigure(
             0,
             weight=1
         )
 
-        # -----------------------------
-        # Chart (Left)
-        # -----------------------------
+        # ==========================================================
+        # LEFT SIDE — LARGE CHART
+        # ==========================================================
 
-        self.chart_view = ChartView(visual_frame)
+        chart_container = ctk.CTkFrame(
+            workspace,
+            corner_radius=12
+        )
+
+        chart_container.grid(
+            row=0,
+            column=0,
+            sticky="nsew",
+            padx=(0, 8)
+        )
+
+        chart_container.grid_rowconfigure(
+            0,
+            weight=1
+        )
+
+        chart_container.grid_columnconfigure(
+            0,
+            weight=1
+        )
+
+        self.chart_view = ChartView(
+            chart_container
+        )
 
         self.chart_view.grid(
             row=0,
             column=0,
             sticky="nsew",
-            padx=(0, 10)
+            padx=5,
+            pady=5
         )
 
-        # -----------------------------
-        # Right Side Panel
-        # -----------------------------
+        # ==========================================================
+        # RIGHT SIDE — ANALYTICS PANEL
+        # ==========================================================
 
         right_panel = ctk.CTkFrame(
-            visual_frame,
-            fg_color="transparent",
-            width=300
+            workspace,
+            corner_radius=12
         )
 
         right_panel.grid(
@@ -208,65 +240,34 @@ class Dashboard(ctk.CTkFrame):
             sticky="nsew"
         )
 
-        right_panel.grid_rowconfigure(
+        right_panel.grid_columnconfigure(
             0,
-            weight=3
-        )
+            weight=0        )
 
+        # Controls
         right_panel.grid_rowconfigure(
             1,
-            weight=2
-        )
-        # -----------------------------
-        # Dataset Profile
-        # -----------------------------
-
-        self.profile_panel = ProfilePanel(
-            right_panel
+            weight=1
         )
 
-        self.profile_panel.grid(
+        # ==========================================================
+        # CHART CONTROLS
+        # ==========================================================
+
+        controls_frame = ctk.CTkFrame(
+            right_panel,
+            corner_radius=10,
+            height=260
+        )
+
+        controls_frame.grid(
             row=0,
             column=0,
             sticky="nsew",
-            pady=(0, 10)
+            padx=8,
+            pady=(8, 6)
         )
 
-        # -----------------------------
-        # Data Quality
-        # -----------------------------
-
-        self.quality_panel = QualityPanel(
-            right_panel
-        )
-
-        self.quality_panel.grid(
-            row=1,
-            column=0,
-            sticky="nsew"
-        )
-
-        # ====================================
-        # Data Grid
-        # ====================================
-
-        self.data_grid = DataGrid(self)
-
-        self.data_grid.pack(
-            fill="both",
-            expand=True,
-            padx=10,
-            pady=(0, 5)
-        )
-
-        # ====================================
-        # Status Bar
-        # ====================================
-
-        self.status_bar = StatusBar(self)
-
-        self.status_bar.pack(
-            fill="x",
-            padx=10,
-            pady=(5, 0)
+        self.chart_controls = ChartControls(
+            controls_frame
         )

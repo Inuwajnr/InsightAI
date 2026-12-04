@@ -1,0 +1,7 @@
+# InsightAI Offline v1.0.1 - Windows packaging/build tools
+# Install this after requirements.txt in the developer environment.
+# Inno Setup is a separate Windows application and is not installed by pip.
+
+-r requirements.txt
+pyinstaller==6.22.3
+pyinstaller-hooks-contrib==2026.8

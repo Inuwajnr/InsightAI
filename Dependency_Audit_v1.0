@@ -1,0 +1,61 @@
+﻿# InsightAI Offline v1.0.1 â€” Dependency Audit
+
+**Status:** Preliminary static audit of the supplied source archive and its included Python virtual environment.
+**Audited:** 12 November 2026
+**Source:** `InsightAI.zip` and the cleaned working source archive.
+
+## Python version found
+
+The included `myenv/pyvenv.cfg` identifies **Python 3.13.10**. This is the Python version used by the virtual environment contained in the supplied source archive. The existing README's developer setup instructions should be aligned with this finding after a clean-environment installation test.
+
+## Runtime packages identified
+
+The following packages are imported by application source code or are required for the application's supported file handling:
+
+| Package | Version found in included environment | Reason |
+|---|---:|---|
+| customtkinter | 6.0.0 | Desktop UI |
+| matplotlib | 3.11.0 | Charts and plotting |
+| numpy | 2.5.0 | Numeric/chart operations |
+| openpyxl | 3.1.5 | Excel `.xlsx` engine used with pandas |
+| pandas | 3.0.3 | Data loading and analysis |
+| Pillow | 12.2.0 | Image handling / CustomTkinter support |
+| pypdf | 6.19.0 | PDF document reading |
+| python-docx | 1.2.0 | DOCX document reading |
+| requests | 2.34.2 | Local Ollama HTTP API client |
+| seaborn | 0.13.2 | Heatmap/chart visualisation |
+| squarify | 0.4.4 | Treemap chart visualisation |
+| tksheet | 7.6.0 | Spreadsheet-like data grid |
+
+These versions were read from package metadata in the supplied `myenv`; they are not recommendations for upgrading. Pinning them reproduces the versions present in the supplied development environment, subject to a clean installation and runtime test.
+
+## Build-time packages
+
+| Package | Version found | Purpose |
+|---|---:|---|
+| pyinstaller | 6.22.3 | Build Windows application executable |
+| pyinstaller-hooks-contrib | 2026.8 | Additional PyInstaller hooks |
+
+Inno Setup is a separate Windows installer-authoring application; it is not a Python package and does not belong in `requirements.txt`.
+
+## Standard-library modules
+
+Imports such as `tkinter`, `os`, `sys`, `json`, `re`, `threading`, `queue`, `time`, `typing`, `collections`, `difflib`, and `copy` are part of Python's standard library and should not be added to pip requirements.
+
+## Files created
+
+- `InsightAI_requirements.txt` â€” pinned runtime dependencies.
+- `InsightAI_requirements-build.txt` â€” runtime dependencies plus PyInstaller build tools.
+
+When placing these into the project root, rename `InsightAI_requirements.txt` to `requirements.txt` and `InsightAI_requirements-build.txt` to `requirements-build.txt`.
+
+## Important limitations and next verification
+
+1. This was a static import and environment-metadata audit. It does not prove that every optional feature or every import path executes successfully.
+2. A fresh virtual environment must be created using Python 3.13.10 on a clean Windows test machine. Install `requirements.txt`, then launch the app and test CSV/XLSX import, PDF/DOCX reading, chart types, pivot/heatmap features, and Ollama connectivity.
+3. Then test packaging with `requirements-build.txt`, the `.spec` file, and Inno Setup.
+4. Do not include `tkinter` in pip requirements; it must be available in the Python distribution.
+5. Ollama and the Qwen model are separate optional software/model downloads managed by the PowerShell setup script. They are not pip dependencies and require internet for initial download.
+6. Do not claim the requirements file is fully validated until the clean-environment installation and feature tests pass.
+
+**Conclusion:** The original `requirements.txt` in the supplied project archive was empty. The new list is a pinned first draft based on the actual packages and versions found in the included Python 3.13.10 virtual environment. It still needs clean-environment validation before the source package is described as reproducible.

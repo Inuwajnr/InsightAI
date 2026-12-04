@@ -23,12 +23,13 @@ class ChartView(ctk.CTkFrame):
         # =====================================
 
         self.figure = Figure(
-            figsize=(14, 8),
-            dpi=100,
-            constrained_layout=True
+            figsize=(14, 12),
+            dpi=100
         )
 
-        self.ax = self.figure.add_subplot(111)
+        self.ax = self.figure.add_axes(
+            [0.12, 0.20, 0.82, 0.68]
+        )
 
         # =====================================
         # Canvas
@@ -70,8 +71,16 @@ class ChartView(ctk.CTkFrame):
 
     def clear(self):
 
-        self.ax.clear()
+        # Remove the current axes completely
+        self.figure.clear()
 
+        # Create a completely fresh axes
+        self.ax = self.figure.add_axes(
+            
+            [0.12, 0.20, 0.82, 0.68]
+        )
+
+        # Redraw the empty canvas
         self.canvas.draw_idle()
 
     # =====================================

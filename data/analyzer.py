@@ -50,52 +50,62 @@ class DataAnalyzer:
     # ==========================================
 
     def detect_date_columns(self, df):
-
         new_df = df.copy()
 
         for column in new_df.columns:
 
             # Only inspect text/object columns.
-            # Numeric columns and existing datetime
-            # columns should remain untouched.
+            # Numeric columns and existing datetime columns
+            # should remain untouched.
             if not (
-                pd.api.types.is_object_dtype(
-                    new_df[column]
-                )
-                or pd.api.types.is_string_dtype(
-                    new_df[column]
-                )
+                pd.api.types.is_object_dtype(new_df[column])
+                or pd.api.types.is_string_dtype(new_df[column])
             ):
                 continue
 
-            # Don't try to convert completely empty columns
+            # Ignore completely empty columns.
             non_empty = new_df[column].dropna()
 
             if non_empty.empty:
                 continue
 
-            # Convert a copy so the original values
-            # remain untouched if this isn't a date column.
-            converted = pd.to_datetime(
-                non_empty,
-                errors="coerce",
-                dayfirst=True
-            )
-
-            valid_ratio = (
-                converted.notna().mean()
-            )
-
-            # Only convert the column when a high
-            # percentage of its non-empty values
-            # can be interpreted as dates.
-            if valid_ratio >= 0.80:
-
-                new_df[column] = pd.to_datetime(
-                    new_df[column],
+            # Infer the date format once for this column.
+            try:
+                converted = pd.to_datetime(
+                    non_empty,
+                    errors="coerce",
+                    dayfirst=True,
+                    format="mixed"
+                )
+            except (TypeError, ValueError):
+                # Fallback for pandas versions that do not
+                # support format="mixed".
+                converted = pd.to_datetime(
+                    non_empty,
                     errors="coerce",
                     dayfirst=True
                 )
+
+            # Determine the proportion of values interpreted
+            # successfully as dates.
+            valid_ratio = converted.notna().mean()
+
+            # Convert the column only when at least 80% of its
+            # non-empty values can be interpreted as dates.
+            if valid_ratio >= 0.80:
+                try:
+                    new_df[column] = pd.to_datetime(
+                        new_df[column],
+                        errors="coerce",
+                        dayfirst=True,
+                        format="mixed"
+                    )
+                except (TypeError, ValueError):
+                    new_df[column] = pd.to_datetime(
+                        new_df[column],
+                        errors="coerce",
+                        dayfirst=True
+                    )
 
         return new_df
 

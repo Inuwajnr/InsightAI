@@ -1,4 +1,6 @@
 import customtkinter as ctk
+import threading
+import queue
 
 from data.offline_ai import OfflineAIEngine
 
@@ -16,8 +18,19 @@ class AIChatPanel(ctk.CTkToplevel):
 
         # Offline AI engine
         self.ai_engine = OfflineAIEngine()
+        # Use the faster model by default
+        self.ai_engine.llm.set_model("Fast")
+
+        # Background-worker state. Only the Tkinter main thread
+        # is allowed to update widgets.
+        self._result_queue = queue.Queue()
+        self._request_running = False
+        self._closing = False
+
+        self.protocol("WM_DELETE_WINDOW", self._on_close)
 
         self._build_ui()
+        self.after(100, self._process_worker_results)
 
     # ==========================================================
     # Build UI
@@ -61,8 +74,38 @@ class AIChatPanel(ctk.CTkToplevel):
         subtitle.pack(
             anchor="w",
             padx=20,
+            pady=(0, 10)
+        )
+
+        # ------------------------------------------------------
+        # AI Model Selection
+        # ------------------------------------------------------
+
+        model_frame = ctk.CTkFrame(
+            header,
+            fg_color="transparent"
+        )
+        model_frame.pack(
+            fill="x",
+            padx=20,
             pady=(0, 15)
         )
+
+        model_label = ctk.CTkLabel(
+            model_frame,
+            text="AI model:",
+            font=("Arial", 12, "bold")
+        )
+        model_label.pack(side="left", padx=(0, 10))
+
+        self.model_selector = ctk.CTkOptionMenu(
+            model_frame,
+            values=["Fast (Qwen3:4B)", "Advanced (Qwen3:8B)"],
+            command=self._change_model,
+            width=190
+        )
+        self.model_selector.set("Fast (Qwen3:4B)")
+        self.model_selector.pack(side="left")
 
         # ------------------------------------------------------
         # Dataset Status
@@ -110,6 +153,18 @@ class AIChatPanel(ctk.CTkToplevel):
 
         self.chat_box.configure(
             state="disabled"
+        )
+
+        self.ai_status = ctk.CTkLabel(
+            self,
+            text="Ready",
+            font=("Arial", 11)
+        )
+
+        self.ai_status.pack(
+            anchor="w",
+            padx=25,
+            pady=(0, 5)
         )
 
         # ------------------------------------------------------
@@ -168,6 +223,32 @@ class AIChatPanel(ctk.CTkToplevel):
         self.refresh_dataset_context(
             show_welcome=True
         )
+
+    # ==========================================================
+    # Change AI Model
+    # ==========================================================
+
+    def _change_model(self, selected_model):
+        """Apply the model selected in the chat window."""
+
+        model_names = {
+            "Fast (Qwen3:4B)": "Fast",
+            "Advanced (Qwen3:8B)": "Advanced",
+        }
+        model_choice = model_names.get(selected_model)
+
+        if model_choice is None:
+            return
+
+        try:
+            self.ai_engine.llm.set_model(model_choice)
+            self.ai_status.configure(
+                text=f"Selected model: {selected_model}"
+            )
+        except Exception as error:
+            self.ai_status.configure(
+                text=f"Unable to change model: {error}"
+            )
 
     # ==========================================================
     # Refresh Dataset Context
@@ -507,6 +588,9 @@ class AIChatPanel(ctk.CTkToplevel):
 
     def send_question(self):
 
+        if self._request_running:
+            return
+
         question = (
             self.question_entry
             .get()
@@ -516,32 +600,122 @@ class AIChatPanel(ctk.CTkToplevel):
         if not question:
             return
 
-        # Show user's question
+        df = self.master.current_df
+
+        if df is None:
+            self._add_message(
+                "InsightAI",
+                "There is currently no dataset loaded. "
+                "Please upload a dataset first."
+            )
+            return
+
+        # Copy the current dataset before starting the worker.
+        # The worker then uses a stable snapshot.
+        try:
+            dataset_snapshot = df.copy(deep=True)
+        except Exception as error:
+            self._add_message(
+                "InsightAI",
+                f"Unable to prepare the dataset: {error}"
+            )
+            return
 
         self._add_message(
             "You",
             question
         )
 
-        # Clear input
+        self.question_entry.delete(0, "end")
 
-        self.question_entry.delete(
-            0,
-            "end"
+        self._request_running = True
+        self.send_button.configure(
+            state="disabled",
+            text="Working..."
+        )
+        self.question_entry.configure(state="disabled")
+        self.model_selector.configure(state="disabled")
+        self.ai_status.configure(
+            text=f"Thinking... {self.ai_engine.llm.get_model()} is analysing your question."
         )
 
-        # Get offline AI answer
-
-        answer = self.answer_question(
-            question
+        worker = threading.Thread(
+            target=self._answer_in_background,
+            args=(dataset_snapshot, question),
+            daemon=True
         )
+        worker.start()
 
-        # Show AI response
+    def _answer_in_background(self, dataframe, question):
+        """
+        Run the AI engine away from Tkinter's main thread.
+        This prevents the chat window from freezing during inference.
+        """
+        try:
+            answer = self.ai_engine.answer(
+                dataframe,
+                question
+            )
 
-        self._add_message(
-            "InsightAI",
-            answer
+            if answer is None:
+                answer = "The AI engine returned an empty response."
+
+            self._result_queue.put(("success", str(answer)))
+
+        except Exception as error:
+            self._result_queue.put((
+                "error",
+                "I couldn't complete that request. "
+                f"Details: {error}"
+            ))
+
+    def _process_worker_results(self):
+        """
+        Poll the worker queue from Tkinter's main thread.
+        All widget updates happen here, never in the worker.
+        """
+        if self._closing:
+            return
+
+        try:
+            result_type, result_text = self._result_queue.get_nowait()
+        except queue.Empty:
+            self.after(100, self._process_worker_results)
+            return
+
+        if result_type == "success":
+            self._add_message(
+                "InsightAI",
+                result_text
+            )
+            self.ai_status.configure(text="Ready")
+
+        else:
+            self._add_message(
+                "InsightAI",
+                result_text
+            )
+            self.ai_status.configure(text="Request failed. You can try again.")
+
+        self._request_running = False
+        self.send_button.configure(
+            state="normal",
+            text="Send ➤"
         )
+        self.question_entry.configure(state="normal")
+        self.model_selector.configure(state="normal")
+        self.question_entry.focus()
+
+        # Continue polling in case another result is queued.
+        self.after(100, self._process_worker_results)
+
+    def _on_close(self):
+        """
+        Close the chat window without waiting for a slow AI request.
+        The worker is a daemon thread and will not block application exit.
+        """
+        self._closing = True
+        self.destroy()
 
     # ==========================================================
     # Add Chat Message

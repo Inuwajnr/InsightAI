@@ -92,7 +92,7 @@ class ChartGenerator:
         x_col,
         y_col,
         top_n="10"
-    ):
+        ):
 
         ax.clear()
 
@@ -103,29 +103,50 @@ class ChartGenerator:
         )
 
         if grouped.empty:
-            raise ValueError("No data available.")
+            raise ValueError(
+                "No data available for the selected columns."
+            )
 
         # Limit to Top N categories
         if top_n != "All":
             grouped = grouped.head(int(top_n))
 
-        # Many categories -> Horizontal Bar
+        # Make sure the data is sorted consistently
+        grouped = grouped.copy()
+
+        labels = [
+            str(value)
+            for value in grouped.index
+        ]
+
+        values = grouped.values.astype(float)
+
+        # ==========================================================
+        # MANY CATEGORIES → HORIZONTAL BAR CHART
+        # ==========================================================
+
         if len(grouped) > 8:
 
-            labels = [
-                str(x)[:25] + "..."
-                if len(str(x)) > 12
-                else str(x)
-                for x in grouped.index
-            ]
+            import numpy as np
 
-            num_categories = len(grouped)
+            positions = np.arange(len(labels))
 
             bars = ax.barh(
-                labels,
-                grouped.values,
+                positions,
+                values,
                 color="#3B82F6",
                 height=0.6
+            )
+
+            ax.set_yticks(positions)
+
+            ax.set_yticklabels(
+                [
+                    label[:25] + "..."
+                    if len(label) > 25
+                    else label
+                    for label in labels
+                ]
             )
 
             ax.invert_yaxis()
@@ -150,28 +171,53 @@ class ChartGenerator:
             )
 
             ax.xaxis.set_major_formatter(
-                FuncFormatter(lambda x, p: f"{x:,.0f}")
+                FuncFormatter(
+                    lambda x, p: f"{x:,.0f}"
+                )
             )
 
             ax.bar_label(
                 bars,
-                labels = [
-                    f"{v:,.0f}"
-                    for v in grouped.values
+                labels=[
+                    f"{value:,.0f}"
+                    for value in values
                 ],
                 padding=3,
                 fontsize=8,
                 fontweight="bold"
             )
 
-        # Few categories -> Vertical Bar
+            ax.grid(
+                axis="x",
+                linestyle="--",
+                alpha=0.3
+            )
+
+        # ==========================================================
+        # FEW CATEGORIES → VERTICAL BAR CHART
+        # ==========================================================
+
         else:
 
+            import numpy as np
+
+            positions = np.arange(len(labels))
+
             bars = ax.bar(
-                grouped.index.astype(str),
-                grouped.values,
+                positions,
+                values,
                 color="#3B82F6",
                 width=0.65
+            )
+
+            # Explicitly control category positions
+            ax.set_xticks(positions)
+
+            ax.set_xticklabels(
+                labels,
+                rotation=30,
+                ha="right",
+                fontsize=10
             )
 
             ax.set_xlabel(
@@ -193,36 +239,22 @@ class ChartGenerator:
                 pad=10
             )
 
-            ax.tick_params(
-                axis="x",
-                rotation=30,
-                labelsize=10
-            )
-
             ax.yaxis.set_major_formatter(
-                FuncFormatter(lambda x, p: f"{x:,.0f}")
+                FuncFormatter(
+                    lambda x, p: f"{x:,.0f}"
+                )
             )
 
             ax.bar_label(
                 bars,
-                labels = [
-                    f"{v:,.0f}"
-                    for v in grouped.values
+                labels=[
+                    f"{value:,.0f}"
+                    for value in values
                 ],
-                padding=8,
+                padding=4,
                 fontsize=8,
-                fontweight= 'bold'
+                fontweight="bold"
             )
-
-        if len(grouped) >= 8:
-
-            ax.grid(
-                axis="x",
-                linestyle="--",
-                alpha=0.3
-            )
-
-        else:
 
             ax.grid(
                 axis="y",
@@ -230,9 +262,19 @@ class ChartGenerator:
                 alpha=0.3
             )
 
+        # ==========================================================
+        # CLEAN AXES
+        # ==========================================================
+
         ax.spines["top"].set_visible(False)
         ax.spines["right"].set_visible(False)
 
+        ax.tick_params(
+            axis="y",
+            labelsize=10
+        )
+
+        ax.figure.canvas.draw_idle()
 
     # ==========================================
     # Column Chart
@@ -597,6 +639,16 @@ class ChartGenerator:
                 "#D1D5DB",
                 "#E5E7EB"
                 
+            ],
+            "Divine": [
+                "#015234",
+                "#0C7C4C",
+                "#0AC376",
+                "#C7D6D3",
+                "#76C8AF",
+                "#5C736A",
+                "#00C9A7",
+                "#131A18"
             ]
             
             }

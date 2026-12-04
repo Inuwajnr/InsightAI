@@ -6,11 +6,10 @@ from data.analyzer import DataAnalyzer
 from data.cleaning import DataCleaner
 from data.statistics import StatisticsEngine
 from data.charts import ChartGenerator
-from data.profile import DatasetProfile
-from data.quality import DataQuality
 from data.correlation import CorrelationAnalyzer
 from ui.components.merge_panel import MergePanel
 from core.merge_engine import MergeEngine
+from core.settings_manager import SettingsManager
 from ui.components.pivot_window import PivotWindow
 from ui.components.correlation_window import CorrelationWindow
 from ui.components.data_analysis_panel import DataAnalysisPanel
@@ -23,7 +22,9 @@ from analysis import DataAnalysisEngine
 from ui.sidebar import Sidebar
 from ui.components.ai_chat_panel import AIChatPanel
 from ui.pages.dashboard import Dashboard
+from ui.pages.settings import SettingsPage
 from ui.components.about_window import AboutWindow
+from ui.pages.licence_info import LicenceInfoWindow
 
 
 def resource_path(relative_path):
@@ -53,7 +54,17 @@ class InsightAIApp(ctk.CTk):
         self.title("InsightAI Offline")
         self.geometry("1400x800")
 
-        ctk.set_appearance_mode("System")
+
+        # Load saved application preferences
+        self.settings_manager = SettingsManager()
+
+        saved_appearance = self.settings_manager.get(
+            "appearance", "System"
+        )
+
+        # Custom accent colours are applied separately.
+        # Keep CustomTkinter's built-in theme as the base theme.
+        ctk.set_appearance_mode(saved_appearance)
         ctk.set_default_color_theme("blue")
 
         # =====================================
@@ -64,10 +75,8 @@ class InsightAIApp(ctk.CTk):
         self.analyzer = DataAnalyzer()
         self.cleaner = DataCleaner()
         self.statistics = StatisticsEngine()
-        self.quality = DataQuality()
         self.correlation = CorrelationAnalyzer()
         self.chart_generator = ChartGenerator()
-        self.profile = DatasetProfile()
         self.merge_engine = MergeEngine()
         self.pivot_engine = PivotEngine()
         self.smart_kpi = SmartKPIEngine()
@@ -143,6 +152,11 @@ class InsightAIApp(ctk.CTk):
 
     def open_about(self):
         AboutWindow(self)
+
+
+    def open_licence_info(self):
+        """Display the saved licence information."""
+        LicenceInfoWindow(self)
 
     # ======================================================
     # Upload Dataset
@@ -240,10 +254,6 @@ class InsightAIApp(ctk.CTk):
         # =====================================
 
         self.refresh_dashboard()
-        
-        self.dashboard.status_bar.set_status(
-            "Dataset Loaded Successfully"
-        )
 
         # =====================================
         # Populate Chart Controls
@@ -301,9 +311,7 @@ class InsightAIApp(ctk.CTk):
         # Status
         # =====================================
 
-        self.dashboard.status_bar.set_status(
-            "Dataset Loaded Successfully"
-        )
+      
     # ======================================================
     # Generate Chart
     # ======================================================
@@ -646,9 +654,6 @@ class InsightAIApp(ctk.CTk):
 
             chart_view.draw()
 
-            self.dashboard.status_bar.set_status(
-                "Chart Generated Successfully"
-            )
 
         except Exception as e:
 
@@ -676,10 +681,6 @@ class InsightAIApp(ctk.CTk):
 
             self.dashboard.chart_view.save_chart(
                 filename
-            )
-
-            self.dashboard.status_bar.set_status(
-                "Chart Exported Successfully"
             )
 
             messagebox.showinfo(
@@ -903,6 +904,17 @@ class InsightAIApp(ctk.CTk):
                         "#9CA3AF",
                         "#D1D5DB",
                         "#E5E7EB"
+                    ],
+
+                    "Divine": [
+                        "#015234",
+                        "#0C7C4C",
+                        "#0AC376",
+                        "#C7D6D3",
+                        "#76C8AF",
+                        "#5C736A",
+                        "#00C9A7",
+                        "#131A18"
                     ]
                 }
 
@@ -929,9 +941,6 @@ class InsightAIApp(ctk.CTk):
 
             chart_view.draw()
 
-            self.dashboard.status_bar.set_status(
-                f"Chart color changed to {color_name}"
-            )
 
         except Exception as e:
 
@@ -941,13 +950,11 @@ class InsightAIApp(ctk.CTk):
             )
     
     # ======================================================
-    # Clean Dataset
+    # Clean Dataset — Review Window
     # ======================================================
 
     def clean_data(self):
-
         if self.current_df is None:
-
             messagebox.showwarning(
                 "No Dataset",
                 "Please upload a dataset first."
@@ -955,69 +962,108 @@ class InsightAIApp(ctk.CTk):
             return
 
         try:
-
-            # --------------------------------
-            # Clean Dataset
-            # --------------------------------
-
-            self.current_df, report = self.cleaner.clean_dataset(
-                self.current_df
+            from ui.components.cleaning_review_window import (
+                CleaningReviewWindow
             )
 
-            # Update the currently selected dataset
-            if hasattr(self, "current_dataset_name"):
-                self.datasets[self.current_dataset_name] = self.current_df
-
-            # --------------------------------
-            # Refresh Entire Dashboard
-            # --------------------------------
-
-            self.refresh_dashboard()
-
-            # --------------------------------
-            # Success Status
-            # --------------------------------
-
-            self.dashboard.status_bar.set_status(
-                "Dataset Cleaned Successfully"
-            )
-
-            # Refresh AI Chat if it is currently open
-            if hasattr(self, "ai_chat_window"):
-                try:
-                    if self.ai_chat_window.winfo_exists():
-                        self.ai_chat_window.refresh_dataset_context(
-                            show_welcome=False
-                        )
-                except Exception:
-                    pass
-
-            # --------------------------------
-            # Cleaning Report
-            # --------------------------------
-
-            messagebox.showinfo(
-                "Cleaning Complete",
-                f"""
-    Rows Before: {report['original_rows']}
-
-    Rows After: {report['final_rows']}
-
-    Duplicates Removed: {report['duplicates_removed']}
-
-    Missing Values Before: {report['missing_before']}
-
-    Missing Values After: {report['missing_after']}
-    """
+            self.cleaning_window = CleaningReviewWindow(
+                master=self,
+                dataframe=self.current_df,
+                cleaner=self.cleaner,
+                on_apply=self.apply_cleaning_changes
             )
 
         except Exception as e:
-
             messagebox.showerror(
-                "Cleaning Error",
-                str(e)
+                "Cleaning Window Error",
+                f"Could not open the cleaning review window:\n{e}"
             )
 
+    # ======================================================
+    # Apply Approved Cleaning Changes
+    # ======================================================
+
+    def apply_cleaning_changes(self, cleaned_df):
+        self.current_df = cleaned_df.copy(deep=True)
+
+        if hasattr(self, "current_dataset_name"):
+            self.datasets[self.current_dataset_name] = (
+                self.current_df.copy(deep=True)
+            )
+
+        self.refresh_dashboard()
+
+        # Refresh AI Chat if it is currently open.
+        if hasattr(self, "ai_chat_window"):
+            try:
+                if self.ai_chat_window.winfo_exists():
+                    self.ai_chat_window.refresh_dataset_context(
+                        show_welcome=False
+                    )
+            except Exception:
+                pass
+
+
+    # ======================================================
+    # Export Cleaned Dataset
+    # ======================================================
+
+    def export_cleaned_dataset(self):
+        if self.current_df is None:
+            messagebox.showwarning(
+                "No Dataset",
+                "There is no dataset to export."
+            )
+            return
+
+        try:
+            file_path = filedialog.asksaveasfilename(
+                parent=self,
+                title="Export Cleaned Dataset",
+                defaultextension=".xlsx",
+                filetypes=[
+                    ("Excel Workbook", "*.xlsx"),
+                    ("CSV File", "*.csv"),
+                ],
+                initialfile="cleaned_dataset.xlsx"
+            )
+
+            # User cancelled the save dialog.
+            if not file_path:
+                return
+
+            if file_path.lower().endswith(".csv"):
+                self.current_df.to_csv(
+                    file_path,
+                    index=False,
+                    encoding="utf-8-sig"
+                )
+
+            elif file_path.lower().endswith(".xlsx"):
+                self.current_df.to_excel(
+                    file_path,
+                    index=False,
+                    engine="openpyxl"
+                )
+
+            else:
+                messagebox.showwarning(
+                    "Unsupported Format",
+                    "Please save the dataset as CSV or Excel."
+                )
+                return
+
+            messagebox.showinfo(
+                "Export Successful",
+                f"Your cleaned dataset has been saved to:\n\n"
+                f"{file_path}"
+            )
+
+        except Exception as e:
+            messagebox.showerror(
+                "Export Error",
+                f"Could not export the cleaned dataset:\n\n{e}"
+            )
     # ======================================================
     # Dataset Statistics
     # ======================================================
@@ -1067,9 +1113,7 @@ class InsightAIApp(ctk.CTk):
                 categorical_columns
             )
 
-            self.dashboard.status_bar.set_status(
-                "Statistics Generated"
-            )
+           
 
         except Exception as e:
 
@@ -1161,9 +1205,7 @@ class InsightAIApp(ctk.CTk):
 
         self.refresh_dashboard()
         
-        self.dashboard.status_bar.set_status(
-            "Datasets Merged Successfully"
-        )
+      
 
         panel.destroy()
 
@@ -1200,33 +1242,9 @@ class InsightAIApp(ctk.CTk):
             f"{summary['memory']} KB"
         )
 
-        self.dashboard.data_grid.load_dataframe(
-            self.current_df
-        )
-
-        profile = self.profile.generate_profile(
-            self.current_df
-        )
-
-        self.dashboard.profile_panel.update_profile(
-            profile
-        )
         print("\n===== MERGED DATASET =====")
         print(self.current_df.head())
         print(self.current_df.shape)
-
-        profile = self.profile.generate_profile(self.current_df)
-
-        print("\n===== PROFILE =====")
-        print(profile)
-
-        quality = self.quality.evaluate(
-            self.current_df
-        )
-
-        self.dashboard.quality_panel.update_quality(
-            quality
-        )
 
         controls = self.dashboard.chart_controls
 
@@ -1240,9 +1258,7 @@ class InsightAIApp(ctk.CTk):
             controls.x_dropdown.set(columns[0])
             controls.y_dropdown.set(columns[0])
 
-        self.dashboard.status_bar.set_status(
-            "Datasets merged successfully."
-        )
+        
 
     # ======================================================
     # Correlation Analysis
@@ -1279,10 +1295,7 @@ class InsightAIApp(ctk.CTk):
                 corr
             )
 
-            self.dashboard.status_bar.set_status(
-                "Correlation Analysis Generated"
-            )
-
+            
         except Exception as e:
 
             messagebox.showerror(
@@ -1309,9 +1322,7 @@ class InsightAIApp(ctk.CTk):
                 self
             )
 
-            self.dashboard.status_bar.set_status(
-                "Data Analysis Opened"
-            )
+           
 
         except Exception as e:
 
@@ -1322,16 +1333,49 @@ class InsightAIApp(ctk.CTk):
 
     def show_document_assistant(self):
         self.document_assistant_window = DocumentAssistantPanel(self)
-        self.dashboard.status_bar.set_status(
-            "Document Assistant Opened"
-        )
-        
+       
 
     def show_ai_chat(self):
         self.ai_chat_window = AIChatPanel(self)
-        self.dashboard.status_bar.set_status(
-            "AI Chat Opened"
+
+    
+    # ======================================================
+    # Settings Navigation
+    # ======================================================
+
+    def open_settings(self):
+        """Display the Settings page."""
+
+        # Hide the Dashboard.
+        self.dashboard.pack_forget()
+
+        # Create Settings only once.
+        if not hasattr(self, "settings_page"):
+            self.settings_page = SettingsPage(
+                self,
+                app=self
+            )
+
+        self.settings_page.pack(
+            side="right",
+            fill="both",
+            expand=True
         )
+
+    def show_dashboard(self):
+        """Close Settings and return to the Dashboard."""
+
+        # Hide Settings if it exists.
+        if hasattr(self, "settings_page"):
+            self.settings_page.pack_forget()
+
+        # Restore the existing Dashboard.
+        self.dashboard.pack(
+            side="right",
+            fill="both",
+            expand=True
+        )
+        
     # ======================================================
     # Run Application
     # ======================================================

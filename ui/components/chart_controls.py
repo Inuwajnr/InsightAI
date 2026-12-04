@@ -1,87 +1,167 @@
-import customtkinter as ctk
+from doctest import master
 
+import customtkinter as ctk
+from core.accent_manager import AccentManager
 
 class ChartControls(ctk.CTkFrame):
 
     def __init__(self, master):
 
-        super().__init__(master)
-
-        self.pack(
-            fill="x",
-            padx=20,
-            pady=10
-        )
-
-        top_row = ctk.CTkFrame(
-            self,
+        super().__init__(
+            master,
             fg_color="transparent"
         )
-        top_row.pack(
-            fill="x",
-            pady=(5, 0)
+        # Load the application's saved accent colour
+        app = self.winfo_toplevel()
+        accent_name = app.settings_manager.get(
+            "accent_colour",
+            "Blue"
         )
 
-        # ----------------------------------------
-        # X Axis
-        # ----------------------------------------
+        self.accent_colour = AccentManager.get_colour(
+            accent_name
+        )
+        self.grid(
+            row=0,
+            column=0,
+            sticky="nsew",
+            padx=5,
+            pady=5
+        )
+
+        master.grid_rowconfigure(
+            0,
+            weight=1
+        )
+
+        master.grid_columnconfigure(
+            0,
+            weight=1
+        )
+
+        self.grid_columnconfigure(
+            0,
+            weight=1
+        )
+
+        self.grid_columnconfigure(
+            1,
+            weight=1
+        )
+
+        # ==========================================================
+        # TITLE
+        # ==========================================================
+
+        title = ctk.CTkLabel(
+            self,
+            text="📊 Chart Controls",
+            font=("Arial", 16, "bold")
+        )
+
+        title.grid(
+            row=0,
+            column=0,
+            columnspan=2,
+            sticky="w",
+            padx=10,
+            pady=(6, 6)
+        )
+
+        # ==========================================================
+        # X AXIS
+        # ==========================================================
 
         ctk.CTkLabel(
-            top_row,
-            text="X Axis"
-        ).pack(
-            side="left",
-            padx=(10, 5)
+            self,
+            text="X Axis",
+            font=("Arial", 11, "bold")
+        ).grid(
+            row=1,
+            column=0,
+            sticky="w",
+            padx=(10, 4),
+            pady=(2, 1)
+        )
+
+        ctk.CTkLabel(
+            self,
+            text="Y Axis",
+            font=("Arial", 11, "bold")
+        ).grid(
+            row=1,
+            column=1,
+            sticky="w",
+            padx=(4, 10),
+            pady=(2, 1)
         )
 
         self.x_dropdown = ctk.CTkOptionMenu(
-            top_row,
+            self,
             values=["Select X"],
-            width=100
+            width=125,
+            height=30,
+            fg_color=self.accent_colour,
+            button_color=self.accent_colour,
+            button_hover_color="maroon"
         )
 
-        self.x_dropdown.pack(
-            side="left",
-            padx=5
-        )
-
-        # ----------------------------------------
-        # Y Axis
-        # ----------------------------------------
-
-        ctk.CTkLabel(
-            top_row,
-            text="Y Axis"
-        ).pack(
-            side="left",
-            padx=(10, 5)
+        self.x_dropdown.grid(
+            row=2,
+            column=0,
+            sticky="ew",
+            padx=(10, 4),
+            pady=(0, 5)
         )
 
         self.y_dropdown = ctk.CTkOptionMenu(
-            top_row,
+            self,
             values=["Select Y"],
-            width=100
+            width=125,
+            height=30,
+            fg_color=self.accent_colour,
+            button_color=self.accent_colour,
+            button_hover_color="maroon"
         )
 
-        self.y_dropdown.pack(
-            side="left",
-            padx=5
+        self.y_dropdown.grid(
+            row=2,
+            column=1,
+            sticky="ew",
+            padx=(4, 10),
+            pady=(0, 5)
         )
 
-        # ----------------------------------------
-        # Chart Type
-        # ----------------------------------------
+        # ==========================================================
+        # CHART TYPE
+        # ==========================================================
 
         ctk.CTkLabel(
-            top_row,
-            text="Chart"
-        ).pack(
-            side="left",
-            padx=(10, 5)
+            self,
+            text="Chart",
+            font=("Arial", 11, "bold")
+        ).grid(
+            row=3,
+            column=0,
+            sticky="w",
+            padx=(10, 4),
+            pady=(2, 1)
+        )
+
+        ctk.CTkLabel(
+            self,
+            text="Time Grain",
+            font=("Arial", 11, "bold")
+        ).grid(
+            row=3,
+            column=1,
+            sticky="w",
+            padx=(4, 10),
+            pady=(2, 1)
         )
 
         self.chart_dropdown = ctk.CTkOptionMenu(
-            top_row,
+            self,
             values=[
                 "Bar Chart",
                 "Column Chart",
@@ -90,29 +170,28 @@ class ChartControls(ctk.CTkFrame):
                 "Pie Chart",
                 "Histogram"
             ],
-            width=100,
+            width=125,
+            height=30,
+            fg_color=self.accent_colour,
+            button_color=self.accent_colour,
+            button_hover_color="maroon",
             command=self.update_color_controls
         )
 
-        self.chart_dropdown.pack(
-            side="left",
-            padx=5
+        self.chart_dropdown.grid(
+            row=4,
+            column=0,
+            sticky="ew",
+            padx=(10, 4),
+            pady=(0, 5)
         )
 
-        # ----------------------------------------
-        # Time Grain
-        # ----------------------------------------
-
-        ctk.CTkLabel(
-            top_row,
-            text="Time Grain"
-        ).pack(
-            side="left",
-            padx=(10, 5)
+        self.chart_dropdown.set(
+            "Bar Chart"
         )
 
         self.time_grain_dropdown = ctk.CTkOptionMenu(
-            top_row,
+            self,
             values=[
                 "Auto",
                 "Daily",
@@ -121,64 +200,82 @@ class ChartControls(ctk.CTkFrame):
                 "Quarterly",
                 "Yearly"
             ],
-            width=100
+            width=125,
+            height=30,
+            fg_color=self.accent_colour,
+            button_color=self.accent_colour,
+            button_hover_color="maroon"
         )
 
-        self.time_grain_dropdown.pack(
-            side="left",
-            padx=5
+        self.time_grain_dropdown.grid(
+            row=4,
+            column=1,
+            sticky="ew",
+            padx=(4, 10),
+            pady=(0, 5)
         )
 
         self.time_grain_dropdown.set(
             "Monthly"
         )
 
-        # ----------------------------------------
-        # Date Range
-        # ----------------------------------------
+        # ==========================================================
+        # DATE RANGE
+        # ==========================================================
 
         ctk.CTkLabel(
-            top_row,
-            text="Date Range"
-        ).pack(
-            side="left",
-            padx=(10, 5)
+            self,
+            text="Date Range",
+            font=("Arial", 11, "bold")
+        ).grid(
+            row=5,
+            column=0,
+            sticky="w",
+            padx=(10, 4),
+            pady=(2, 1)
+        )
+
+        ctk.CTkLabel(
+            self,
+            text="Top",
+            font=("Arial", 11, "bold")
+        ).grid(
+            row=5,
+            column=1,
+            sticky="w",
+            padx=(4, 10),
+            pady=(2, 1)
         )
 
         self.date_range_dropdown = ctk.CTkOptionMenu(
-            top_row,
+            self,
             values=[
                 "All Time",
                 "Last 3 Months",
                 "Last 6 Months",
                 "Last 12 Months"
             ],
-            width=100
+            width=125,
+            height=30,
+            fg_color=self.accent_colour,
+            button_color=self.accent_colour,
+            button_hover_color="maroon"
         )
 
-        self.date_range_dropdown.pack(
-            side="left",
-            padx=5
+        self.date_range_dropdown.grid(
+            row=6,
+            column=0,
+            sticky="ew",
+            padx=(10, 4),
+            pady=(0, 5)
         )
 
         self.date_range_dropdown.set(
             "All Time"
         )
 
-        # ----------------------------------------
-        # Top
-        # ----------------------------------------
-
-        ctk.CTkLabel(
-            top_row,
-            text="Top"
-        ).pack(
-            side="left",
-            padx=(10, 5)
-        )
-
         self.top_dropdown = ctk.CTkOptionMenu(
-            top_row,
+            self,
             values=[
                 "5",
                 "10",
@@ -186,46 +283,45 @@ class ChartControls(ctk.CTkFrame):
                 "20",
                 "All"
             ],
-            width=100
+            width=125,
+            height=30,
+            fg_color=self.accent_colour,
+            button_color=self.accent_colour,
+            button_hover_color="maroon"
         )
 
-        self.top_dropdown.pack(
-            side="left",
-            padx=5
+        self.top_dropdown.grid(
+            row=6,
+            column=1,
+            sticky="ew",
+            padx=(4, 10),
+            pady=(0, 5)
         )
 
         self.top_dropdown.set(
             "10"
         )
-        # ----------------------------------------
-        # Chart Action Row
-        # ----------------------------------------
 
-        bottom_row = ctk.CTkFrame(
-            self,
-            fg_color="transparent"
-        )
-
-        bottom_row.pack(
-            fill="x",
-            pady=(10, 0)
-        )
-
-        # ----------------------------------------
-        # Color
-        # ----------------------------------------
+        # ==========================================================
+        # COLOR
+        # ==========================================================
 
         self.color_label = ctk.CTkLabel(
-            bottom_row,
-            text="Color"
+            self,
+            text="Color",
+            font=("Arial", 11, "bold")
         )
-        self.color_label.pack(
-            side="left",
-            padx=(10, 5)
+
+        self.color_label.grid(
+            row=7,
+            column=0,
+            sticky="w",
+            padx=(10, 4),
+            pady=(2, 1)
         )
 
         self.color_dropdown = ctk.CTkOptionMenu(
-            bottom_row,
+            self,
             values=[
                 "Blue",
                 "Green",
@@ -274,138 +370,178 @@ class ChartControls(ctk.CTkFrame):
                 "Cobalt",
                 "Jade",
                 "Onyx",
-                "Pearl",
+                "Pearl"
             ],
-            width=100
+            width=125,
+            height=30,
+            fg_color=self.accent_colour,
+            button_color=self.accent_colour,
+            button_hover_color="maroon"
         )
 
-        self.color_dropdown.pack(
-            side="left",
-            padx=5
+        self.color_dropdown.grid(
+            row=8,
+            column=0,
+            sticky="ew",
+            padx=(10, 4),
+            pady=(0, 5)
         )
 
         self.color_dropdown.set(
             "Blue"
         )
 
-        # ----------------------------------------
-        # Pie Chart Palette
-        # ----------------------------------------
+        # ==========================================================
+        # PIE PALETTE
+        # ==========================================================
 
         self.palette_label = ctk.CTkLabel(
-            bottom_row,
-            text="Palette"
-        )
-        self.palette_label.pack(
-            side="left",
-            padx=(15, 5)
+            self,
+            text="Palette",
+            font=("Arial", 11, "bold")
         )
 
         self.palette_dropdown = ctk.CTkOptionMenu(
-            bottom_row,
+            self,
             values=[
                 "Default",
                 "Ocean",
                 "Nature",
                 "Warm",
                 "Purple",
-                "Monochrome"
+                "Monochrome",
+                "Divine"
             ],
-            width=120
+            width=125,
+            height=30,
+            fg_color=self.accent_colour,
+            button_color=self.accent_colour,
+            button_hover_color="maroon"
         )
 
-        self.palette_dropdown.pack(
-            side="left",
-            padx=5
+        self.palette_dropdown.grid(
+            row=8,
+            column=0,
+            sticky="ew",
+            padx=(10, 4),
+            pady=(0, 5)
         )
 
         self.palette_dropdown.set(
             "Default"
         )
 
-        # ----------------------------------------
-        # Generate
-        # ----------------------------------------
+        # ==========================================================
+        # BUTTONS
+        # ==========================================================
 
         self.generate_btn = ctk.CTkButton(
-            bottom_row,
+            self,
             text="Generate",
-            width=100
+            height=32,
+            fg_color=self.accent_colour,
+            hover_color="maroon"
         )
 
-        self.generate_btn.pack(
-            side="left",
-            padx=(15, 8)
+        self.generate_btn.grid(
+            row=9,
+            column=0,
+            sticky="ew",
+            padx=(10, 4),
+            pady=(3, 4)
         )
-
-        # ----------------------------------------
-        # Apply Color
-        # ----------------------------------------
 
         self.apply_color_btn = ctk.CTkButton(
-            bottom_row,
+            self,
             text="Apply Color",
-            width=100
+            height=32,
+            fg_color=self.accent_colour,
+            hover_color="maroon"
         )
 
-        self.apply_color_btn.pack(
-            side="left",
-            padx=(0, 10)
+        self.apply_color_btn.grid(
+            row=9,
+            column=1,
+            sticky="ew",
+            padx=(4, 10),
+            pady=(3, 4)
         )
-
-        # ----------------------------------------
-        # Export
-        # ----------------------------------------
 
         self.export_btn = ctk.CTkButton(
-            bottom_row,
+            self,
             text="Export PNG",
-            width=100
+            height=32,
+            fg_color=self.accent_colour,
+            hover_color="maroon"
         )
 
-        self.export_btn.pack(
-            side="left"
+        self.export_btn.grid(
+            row=10,
+            column=0,
+            columnspan=2,
+            sticky="ew",
+            padx=10,
+            pady=(0, 6)
         )
 
-        # ----------------------------------------
-        # AI Recommendation
-        # ----------------------------------------
+        # ==========================================================
+        # AI RECOMMENDATION
+        # ==========================================================
 
         recommendation_frame = ctk.CTkFrame(
             self,
             corner_radius=8
         )
 
-        recommendation_frame.pack(
-            fill="x",
+        recommendation_frame.grid(
+            row=11,
+            column=0,
+            columnspan=2,
+            sticky="ew",
             padx=10,
-            pady=(10, 5)
+            pady=(2, 6)
         )
 
         self.recommendation_title = ctk.CTkLabel(
             recommendation_frame,
             text="💡 AI Recommendation",
-            font=("Arial", 14, "bold")
+            font=("Arial", 12, "bold")
         )
 
         self.recommendation_title.pack(
             anchor="w",
-            padx=12,
-            pady=(8, 2)
+            padx=8,
+            pady=(6, 2)
         )
 
         self.recommendation_label = ctk.CTkLabel(
             recommendation_frame,
-            text="Upload a dataset to receive chart recommendations.",
+            text=(
+                "Upload a dataset to receive "
+                "chart recommendations."
+            ),
             justify="left",
-            wraplength=900
+            anchor="w",
+            wraplength=230
         )
 
         self.recommendation_label.pack(
-            anchor="w",
-            padx=12,
-            pady=(0, 8)
+            fill="x",
+            padx=8,
+            pady=(0, 6)
         )
+
+        # ==========================================================
+        # INITIAL STATE
+        # ==========================================================
+
+        self.update_color_controls(
+            self.chart_dropdown.get()
+        )
+
+    # ==============================================================
+    # AI RECOMMENDATION
+    # ==============================================================
 
     def set_recommendation(self, text):
 
@@ -413,44 +549,50 @@ class ChartControls(ctk.CTkFrame):
             text=text
         )
 
-        self.update_color_controls(
-            self.chart_dropdown.get()
-        )
+    # ==============================================================
+    # COLOR / PALETTE SWITCHING
+    # ==============================================================
 
     def update_color_controls(self, chart_type):
 
         if chart_type == "Pie Chart":
 
-            # Hide normal color controls
-            self.color_label.pack_forget()
-            self.color_dropdown.pack_forget()
+            self.color_label.grid_remove()
+            self.color_dropdown.grid_remove()
 
-            # Show pie palette controls
-            self.palette_label.pack(
-                side="left",
-                padx=(15, 5)
+            self.palette_label.grid(
+                row=7,
+                column=0,
+                sticky="w",
+                padx=(10, 4),
+                pady=(2, 1)
             )
 
-            self.palette_dropdown.pack(
-                side="left",
-                padx=5
+            self.palette_dropdown.grid(
+                row=8,
+                column=0,
+                sticky="ew",
+                padx=(10, 4),
+                pady=(0, 5)
             )
 
         else:
 
-            # Hide pie palette controls
-            self.palette_label.pack_forget()
-            self.palette_dropdown.pack_forget()
+            self.palette_label.grid_remove()
+            self.palette_dropdown.grid_remove()
 
-            # Show normal color controls
-            self.color_label.pack(
-                side="left",
-                padx=(15, 5)
+            self.color_label.grid(
+                row=7,
+                column=0,
+                sticky="w",
+                padx=(10, 4),
+                pady=(2, 1)
             )
 
-            self.color_dropdown.pack(
-                side="left",
-                padx=5
+            self.color_dropdown.grid(
+                row=8,
+                column=0,
+                sticky="ew",
+                padx=(10, 4),
+                pady=(0, 5)
             )
-
-        

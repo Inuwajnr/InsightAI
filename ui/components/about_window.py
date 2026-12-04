@@ -132,7 +132,7 @@ class AboutWindow(ctk.CTkToplevel):
 
         version = ctk.CTkLabel(
             container,
-            text="Version 1.0.0",
+            text="Version 1.0.1",
             font=ctk.CTkFont(
                 size=14
             )
